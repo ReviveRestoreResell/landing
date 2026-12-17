@@ -32,11 +32,27 @@
 <dialog id="market-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-status"><button class="dialog-close" id="dialog-close" aria-label="Close marketplace instructions">×</button><p class="eyebrow">Thanks for coming back</p><h2 id="dialog-title"></h2><p class="dialog-intro" id="dialog-status">Your 15% returning-customer bonus</p><div id="dialog-instructions"></div><p class="dialog-terms">Cannot be combined with other seller offers. Subject to item eligibility.</p><a class="button" id="dialog-shop" target="_blank" rel="noopener">Shop now</a><button id="dialog-cancel" class="dialog-cancel">Back to your bonus</button></dialog>
 
 <script>
+// Private, anonymous campaign totals. Tracking never gates shopping.
+function trackCampaign(event){
+  try {
+    void fetch('https://rrr-qr-traffic.vaughn-d85.workers.dev/event',{
+      method:'POST',mode:'no-cors',credentials:'omit',keepalive:true,referrerPolicy:'no-referrer',
+      body:new URLSearchParams({market:'depop',event})
+    }).catch(()=>{});
+  } catch (_) {}
+}
+if(document.prerendering){
+  document.addEventListener('prerenderingchange',()=>trackCampaign('page_view'),{once:true});
+}else{
+  trackCampaign('page_view');
+}
 const marketplaceInfo={
 depop:{title:'Returning to Depop',url:'https://www.depop.com/revived77/',instructions:'<p>Like the item and message us “REVIVE15.” We’ll send you an offer to use at checkout.</p>'}
 };
 const dialog=document.querySelector('#market-dialog');let opener=null;
-for(const button of document.querySelectorAll('[data-market]'))button.addEventListener('click',()=>{const item=marketplaceInfo[button.dataset.market];if(typeof dialog.showModal!=='function'){window.location.href=item.url;return}if(dialog.open)return;opener=button;document.querySelector('#dialog-title').textContent=item.title;document.querySelector('#dialog-instructions').innerHTML=item.instructions;document.querySelector('#dialog-shop').href=item.url;dialog.showModal();});
+for(const button of document.querySelectorAll('[data-market]'))button.addEventListener('click',event=>{const item=marketplaceInfo[button.dataset.market];if(typeof dialog.showModal!=='function'){if(event.isTrusted)trackCampaign('shop_click');window.location.href=item.url;return}if(dialog.open)return;opener=button;document.querySelector('#dialog-title').textContent=item.title;document.querySelector('#dialog-instructions').innerHTML=item.instructions;document.querySelector('#dialog-shop').href=item.url;dialog.showModal();});
 dialog.addEventListener('close',()=>{if(opener)opener.focus()});window.addEventListener('pageshow',e=>{if(e.persisted&&dialog.open)dialog.close()});function closeDialog(){dialog.close()}
-document.querySelector('#dialog-close').onclick=closeDialog;document.querySelector('#dialog-cancel').onclick=closeDialog;dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeDialog()}});document.querySelector('#dialog-shop').onclick=()=>dialog.close();
+document.querySelector('#dialog-close').onclick=closeDialog;document.querySelector('#dialog-cancel').onclick=closeDialog;dialog.addEventListener('click',e=>{if(e.target===dialog){const b=dialog.getBoundingClientRect();if(e.clientX<b.left||e.clientX>b.right||e.clientY<b.top||e.clientY>b.bottom)closeDialog()}});const shopLink=document.querySelector('#dialog-shop');
+shopLink.onclick=event=>{if(event.isTrusted)trackCampaign('shop_click');dialog.close();};
+shopLink.addEventListener('auxclick',event=>{if(event.button===1&&event.isTrusted)trackCampaign('shop_click');});
 </script></body></html>
